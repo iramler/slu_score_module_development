@@ -1,5 +1,5 @@
 ---
-title: "Premier Hockey Federation Shots - Solutions"
+title: "Premier Hockey Federation Shots Solutions"
 execute:
   echo: true
   warning: false
@@ -7,38 +7,51 @@ execute:
 format: 
   html:
     embed-resources: true
+    toc: true
+    
 ---
+In this worksheet, you will analyze 1,502 recorded shot attempts from the 2021–2022 Premier Hockey Federation (PHF) season. The data include shooters, goalies, teams, and shot outcomes. You will use R and the tidyverse to clean, summarize, and visualize the data.
 
-In this worksheet, you will analyze play-by-play shot data from the 2021--2022 PHF season, including information about shooters, goalies, teams, and shot outcomes. A central focus will be shot efficiency and goaltending effectiveness, measured using statistics such as shooting percentage and save proportion.
+## Intended courses and prerequisites
 
-Throughout this worksheet, you will clean, summarize, and visualize real hockey data using R, much like a sports data analyst working for a professional team. Using tools from the tidyverse, you will explore patterns in player and team performance.
+Questions 1-9 and Section C questions 2-5 are intended for introductory statistics, introductory data science, or introductory R courses after students have practiced importing CSV files, working with data frames, using `filter()`, `group_by()`, `summarise()`, `mutate()`, and constructing basic `ggplot2` plots. This is a practice lab, project, or assessment of those skills. It is not intended as a first introduction to R or the tidyverse.
 
+Question 10 and Section C question 1 form an optional extension for intermediate statistics or data science courses that have introduced binary outcomes and logistic regression. Instructors may omit both questions without affecting the rest of the activity. Allow approximately 90-120 minutes for the core activity; the extension may require additional time.
 
-# Load the following libraries:
+## Analyst task
+
+Imagine you are advising a professional women's hockey team that is considering which shooter and goalie to recruit. Use the supplied historical data to make a preliminary recommendation supported by evidence. Which shooters combine activity with scoring efficiency? Which goalies combine a high save proportion with a meaningful number of shots faced? In Section C, revisit these questions and explain what else management would need before making a recruitment decision.
+
+Treat all totals and rankings as summaries of the supplied records. The file should not be assumed to contain every shot in the full season. Goal Rate per Attempt counts goals divided by all recorded attempts, including blocked attempts. It is different from a measure whose denominator includes only shots on goal. Goalie save proportion uses saved shots divided by saved shots plus goals allowed.
+
+In the plots, labels are retained as recorded in the data. A sports analyst should verify unusual labels against source records before presenting a recommendation.
+
+# Load the tidyverse library:
 
 ```{r}
 library(tidyverse)
-library(readr)
+
 ```
+
+The plotted solutions use `theme_minimal()` as optional styling. The worksheet specifies `skyblue` for Question 6 and allows a color choice for Questions 8 and 9. Other themes are acceptable.
 
 # A. Loading in the data
 
-Download the csv file containing data from the Premier Hockey Federation 2021-2022 season from the SCORE Network website from this URL and assign the data set a name. URL: <https://data.scorenetwork.org/data/phf-shots-2021.csv>. You can load the data set using `read_csv()`.
+Load the supplied `phf_shots_2021.csv` file using `read_csv()` and assign it the name `phf_shots`. Keep the CSV in the same folder as this worksheet. The source file is also available from the [SCORE Network](https://data.scorenetwork.org/data/phf-shots-2021.csv).
 
 <details>
 
 <summary><b>Click for solution</b></summary>
 
 ```{r}
-url <- "https://data.scorenetwork.org/data/phf-shots-2021.csv"
+phf_shots <- read_csv("phf_shots_2021.csv", show_col_types = FALSE)
 
-phf_shots <- read_csv(url)
 ```
 </details>
 
 # B. Exploring the data
 
-1. How many rows and columns does the data set have? Hint: use the `dim()` function.
+1. How many rows and columns does the data set have? Hint: use the dim() function.
 
 <details>
 
@@ -47,62 +60,63 @@ phf_shots <- read_csv(url)
 ```{r}
 dim(phf_shots)
 
-# 1505 rows and 17 columns
+# 1502 rows and 17 columns 
 ```
 </details>
 
-2. Use the `View()` function (or `head()` / `glimpse()`) to explore the data, then answer the questions that follow. Note: `View()` only works interactively in RStudio and will not render in a Quarto document.
+2. Use `View(phf_shots)` interactively in RStudio to explore the data. If working in a rendered document or another environment, use `glimpse(phf_shots)` instead.
 
 <details>
 
 <summary><b>Click for solution</b></summary>
 
 ```{r}
-# View(phf_shots) # use interactively in RStudio
+# View(phf_shots) # Run interactively in RStudio.
 glimpse(phf_shots)
 ```
 </details>
 
-3. Assuming that each team made at least one shot in the season (is listed under the `shooting_team` column), use dplyr and tidyr functions to create a data frame showing all the teams that were in this season and the total number of shots each team made throughout the season.
+3. Create a data frame named `phf_teams` showing the teams represented in `shooting_team` and the total number of recorded shot attempts for each team. Include every shot result (saved, blocked, and made). Use `dplyr` functions and display the teams in descending order of shot attempts using `arrange(desc(Shots))`.
 
-The column names of your table should be: Team and Shots
+    The column names of your table should be: `Team` and `Shots`.
 
 <details>
 
 <summary><b>Click for solution</b></summary>
-
 ```{r}
-phf_teams <- phf_shots |>
+phf_teams <- phf_shots |> 
   group_by(shooting_team) |>
   summarise(Shots = n()) |>
-  rename(Team = shooting_team)
+  rename(Team = shooting_team) |>
+  arrange(desc(Shots))
   
 phf_teams
 ```
 </details>
 
-4. Using the data frame from Question 3, make a lollipop plot to visualize the number of shots made by each team in descending order of shots. Include a title and axis labels on your plot.
+4. Using `phf_teams` from Question 3, make a lollipop plot of recorded shot attempts by team. Show the largest value at the top and the smallest at the bottom. Include a title and axis labels.
+
+    A lollipop plot represents each value with a point and connects it to zero with a line. We use this chart to practice another way of comparing categories; a bar chart would also be appropriate. Use `geom_segment()` for the lines, `geom_point()` for the points, and `fct_reorder()` inside `aes()` to order the teams. With `coord_flip()`, the default ascending factor order puts the largest value at the top.
+
+    Function help: [line segments](https://ggplot2.tidyverse.org/reference/geom_segment.html) and [factor ordering](https://forcats.tidyverse.org/reference/fct_reorder.html).
 
 <details>
 
 <summary><b>Click for solution</b></summary>
 
 ```{r}
-phf_teams <- phf_teams |>
-  mutate(Team = fct_reorder(Team, Shots))
-
-ggplot(data = phf_teams, aes(x = Team, y = Shots)) +
-  geom_point() +
-  geom_segment(aes(xend = Team, y = 0, yend = Shots)) +
+ggplot(data = phf_teams, aes(x= fct_reorder(Team, Shots), y = Shots)) +
+  geom_segment(aes(xend = fct_reorder(Team, Shots), y = 0, yend = Shots)) +
+  geom_point() + 
   coord_flip() +
-  theme_minimal() +
-  labs(title = "Total Shots Taken by Each Team in the '21-'22 PHF Season",
-       y = "Total Number of Shots",
+  theme_minimal() + # Optional styling; not required for a correct answer.
+  labs(title = "Recorded shot attempts by team",
+       y = "Total number of shots",
        x = "Team")
 ```
 </details>
 
-5. Create a new variable called `is_goal` that is 1 when `shot_result == "made"` and 0 otherwise. Hint: use `if_else()`.
+5. In the __phf_shots__ data frame, create a new variable called __is_goal__ that is 1 when shot_result == "made" and 0 otherwise. Hint: use if_else().
 
 <details>
 
@@ -114,123 +128,146 @@ phf_shots <- phf_shots |>
 ```
 </details>
 
-6. The name of the player who made the shot is recorded under the column `player_name_1`. Rename this column to `shooter`. Then create a bar plot to show (in descending order) the top ten most frequent shooters (shooters with the ten highest number of shots in the season) and the total number of shots they made.
+6. a. The name of the player who made the shot is recorded under the column `player_name_1`. Rename this column to `shooter` in the phf_shots data frame. Then create a bar plot to show (in descending order) the top ten most frequent shooters (shooters with the ten highest numbers of recorded attempts, regardless of shot outcome) and their total recorded attempts. Use `fct_reorder(shooter, total_shots)` inside `aes()` and `coord_flip()` to show the largest value at the top. 
+
+    Fill your chart's bars with the color __skyblue__. Label both axes of the bar chart and include a title.
+    
+    Hint: you will have to create a new data frame for the top ten shooters (you can name it __top10_shooters__) from __phf_shots__.
 
 <details>
 
 <summary><b>Click for solution</b></summary>
 
 ```{r}
-top10_shooters <- phf_shots |>
-  rename(shooter = player_name_1) |> 
-  group_by(shooter) |>
-  summarise(total_shots = n()) |>
-  arrange(desc(total_shots)) |>
-  slice(1:10) |>
-  mutate(shooter = fct_reorder(shooter, total_shots))
+phf_shots <- phf_shots |> 
+  rename(shooter = player_name_1)
 
-ggplot(data = top10_shooters, aes(x = shooter, y = total_shots)) +
+top10_shooters <- phf_shots |> 
+  group_by(shooter) |> 
+  summarise(total_shots = n()) |> 
+  arrange(desc(total_shots)) |> 
+  slice(1:10)
+
+ggplot(data = top10_shooters, aes(x= fct_reorder(shooter, total_shots), y = total_shots)) +
   geom_col(fill = "skyblue") +
   coord_flip() +
-  theme_minimal() +
-  labs(title = "Top 10 Shooters of the '21-'22 PHF Season",
-       y = "Total Number of Shots",
+  theme_minimal() + # Optional styling; not required for a correct answer.
+  labs(title = "Top 10 shooters in the supplied PHF data",
+       y = "Total number of shots",
        x = "Shooter")
+
 ```
 </details>
 
-7. In hockey, save proportion measures how often a goalie successfully stops shots on goal. Shots on goal consist of shots that are recorded as "made" or "saved", but do not include shots "blocked" as these are shots blocked by other defense players, not the goalie. Save proportion is calculated as the goalie's (shots saved) / (total shots on goal).
+b. Another way to evaluate a player's offensive performance is to calculate the proportion of their recorded shot attempts that resulted in goals. This metric will be referred to as the Goal Rate per Attempt.
 
-a. Using some dplyr and/or tidyr functions, create a data frame with each goalie's save proportion.
+Create a new data frame named __shooter_stats__ from __phf_shots__ containing the total number of goals and total number of shots for each shooter. Calculate and create a column for each shooter's Goal Rate per Attempt and arrange the shooters' names in descending order of Goal Rate. Use `slice(1:10)` to show only the top 10 shooters by Goal Rate. 
 
-Hint: The variables of interest here are `goalie_involved` (which shows the names of goalies) and `shot_result`, which has categories: blocked, made, saved. Since this exploration excludes blocked shots, start by filtering to exclude them.
+  Note: Goal Rate = [goals / (total shots attempted)] * 100
+      
+  Hint: Remember that each row in __phf_shots__ represents a single shot. So, the total number of shots for each shooter can be calculated as the total number of rows with that shooter's name.
+      
+<details> <summary><b>Click for solution</b></summary>
+```{r}
+shooter_stats <- phf_shots |> 
+  group_by(shooter) |> 
+  summarise(
+    total_shots = n(),
+    total_goals = sum(is_goal),
+    goal_rate = (total_goals / total_shots) * 100) |> 
+  arrange(desc(goal_rate)) |> 
+  slice(1:10)
+
+shooter_stats
+```
+</details>
+
+7. In hockey, save proportion measures how often a goalie successfully stops shots on goal. Shots on goal consist of shots that are recorded as "made" or "saved", but do not include shots "blocked" as these are shots blocked by other defense players, not the goalie. Save proportion is calculated as the goalie's (shots saved)/(total shots on goal). 
+
+a. Using some dplyr and/or tidyr functions, create a data frame with each goalie's save proportion and name it __phf_goalies__.
+
+    Hint: The variables of interest here are goalie_involved - which shows the names of goalies - and shot_result, which has categories: blocked, made, saved. Start by keeping only `shot_result` values of `"made"` or `"saved"`. 
 
 <details>
 
 <summary><b>Click for solution</b></summary>
 
 ```{r}
-phf_goalies <- phf_shots |>
-  filter(shot_result != "blocked") |>
-  group_by(goalie_involved) |>
-  summarise(
-    shots_on_goal = n(),
+phf_goalies <- phf_shots |> filter(shot_result %in% c("made", "saved")) |>
+  group_by(goalie_involved) |>  #finding the shots on goal, goals, saves and save proportion per goalie
+  summarise(shots_on_goal = n(),
     total_goals = sum(shot_result == "made"),
     total_saves = sum(shot_result == "saved"),
-    save_prop = total_saves / shots_on_goal
-  )
+    save_prop = total_saves / shots_on_goal)
   
 phf_goalies
 ```
 </details>
 
-b. You should notice an NA value under `goalie_involved` after completing this. Remove the row with that NA value from the final data frame.
+b. You should notice an NA value under `goalie_involved` after completing this. Remove the row with that NA value from the final data frame. 
 
 <details>
 
 <summary><b>Click for solution</b></summary>
 
 ```{r}
-phf_goalies <- phf_goalies |>
+phf_goalies <- phf_goalies |> 
   filter(!is.na(goalie_involved))
 
 phf_goalies
+  
 ```
 </details>
 
-c. You should also notice that the `goalie_involved` variable includes entries like "Allie Morse replaced by #". Filter using `goalie_involved %in% c()` where `c()` takes the names of goalies without "replaced..." entries.
-
-<details>
-
-<summary><b>Click for solution</b></summary>
+c. You should also notice that the `goalie_involved` variable includes entries like "Allie Morse replaced by #". Use the code below to remove entries containing "replace" (case insensitive) so that your final data frame excludes the replacement-event labels. This rule retains new goalie names without needing a manually maintained list. Check the remaining labels before using them for analysis.
 
 ```{r}
-phf_goalies <- phf_goalies |>
-  filter(goalie_involved %in% c(
-    "Abbie Ives", "Amanda Leveille", "Brooke Wolejko",
-    "Carly Jackson", "Elaine Chuli", "Samantha Ridgewell",
-    "Sonjia Shelly", "Tera Hofmann", "Victoria Hanson"
-  ))
+phf_goalies <- phf_goalies |> 
+  filter(!str_detect(goalie_involved, 
+                     regex("replace", ignore_case = TRUE)))
 
 phf_goalies
 ```
-</details>
 
-8. Using the data frame from your answer to Question 7c above, create a visualization of your choice to display goalies' save proportions in ascending order. Use `coord_flip()` such that the goalie variable is on the y axis and save proportion is on the x axis. Remember to use descriptive axis labels and a title.
+
+8. Using the data frame from Question 7c above, create a visualization of your choice to display goalies' save proportions in ascending order from top to bottom. Use `fct_reorder(goalie_involved, save_prop, .desc = TRUE)` inside `aes()` to obtain that order after flipping the axes. Use `coord_flip()` such that the goalie variable is on the y axis and save proportion is on the x axis.
+
+    Visit https://r-charts.com/colors/ to explore more colors you can use for plots in R and choose any color of your preference to add aesthetics to your plot. 
+    Remember to use descriptive axis labels and a title.
 
 <details>
 
 <summary><b>Click for solution</b></summary>
 
 ```{r}
-# A lollipop plot, bar plot, or dot plot would all work here.
+# a bar plot, lollipop plot or dot plot would be appropriate
 
-phf_goalies <- phf_goalies |>
-  mutate(goalie_involved = fct_reorder(goalie_involved, save_prop))
+ggplot(phf_goalies, aes(x = fct_reorder(goalie_involved, save_prop, .desc = TRUE), y = save_prop)) +
+  geom_point(size = 3, colour = "steelblue") +
+  theme_minimal() + # Optional styling; not required for a correct answer.
+  labs(title = "Dot Plot showing Goalies and their Save Proportions",
+       x = "Goalie",
+       y = "Save Proportion") +
+  coord_flip()
 
-ggplot(phf_goalies, aes(x = save_prop, y = goalie_involved)) +
-  geom_point(size = 3, colour = "skyblue") +
-  theme_minimal() +
-  labs(title = "Goalie Save Proportions in the '21-'22 PHF Season",
-       x = "Save Proportion",
-       y = "Goalie")
+# The color used here is steelblue. You can use any that you prefer
 ```
 </details>
 
 9. So far, we have compared goalies using ordered plots. Another useful way to understand data is by examining its distribution.
 
-a. Using the `phf_goalies` data frame from Question 7c, create a histogram of goalie save proportions. Choose an appropriate bin width, and include a title and axis labels.
+a. Using the phf_goalies data frame from Question 7c, create a histogram of goalie save proportions. Choose a bin width of 0.08, and include a title and axis labels.
 
-<details>
+    Use a color of your choice from https://r-charts.com/colors/ for the histogram.
 
-<summary><b>Click for solution</b></summary>
+<details> <summary><b>Click for solution</b></summary>
 
 ```{r}
 ggplot(phf_goalies, aes(x = save_prop)) +
-  geom_histogram(binwidth = 0.02, fill = "skyblue") +
-  theme_minimal() +
-  labs(title = "Distribution of Goalie Save Proportions",
-       x = "Save Proportion",
+  geom_histogram(binwidth = 0.08, fill = "royalblue") +
+  theme_minimal() + # Optional styling; not required for a correct answer.
+  labs(title = "Distribution of goalie save proportions",
+       x = "Save proportion",
        y = "Count")
 ```
 </details>
@@ -240,11 +277,117 @@ b. Based on your histogram, describe the distribution of save proportions. In yo
  - Is the distribution symmetric, left-skewed, or right-skewed?
 
  - Are there any noticeable outliers?
+ 
+<details> <summary><b>Click for solution</b></summary>
 
-<details>
-
-<summary><b>Click for solution</b></summary>
-
-Most goalies have a save proportion between about 0.87 and 0.95. The distribution is left-skewed, with one goalie posting a save proportion below 0.70 --- a potential outlier well below the rest of the group.
+Most goalie save proportions lie between about 0.88 and 0.94. The distribution has a longer lower tail, including values near 0.77 and 0.67, and one value near 0.99. The value below 0.70 is worth investigating, but it is based on only six shots on goal. A histogram of ten goalies depends strongly on bin width, so avoid declaring an outlier solely from this plot.
 
 </details>
+
+## Optional logistic regression extension
+
+10. In this question, we will explore in a few steps how scoring probability per recorded shot attempt differs between even-strength and power-play records. This is an association in the supplied data, not a causal effect or a comparison of scoring rates per minute.
+
+a. Fit a logistic regression model using is_goal as the response variable and on_ice_situation as the explanatory variable. Keep only records with a known game situation, explicitly use Even Strength as the reference level, use `summary()` to examine the model output, and write the estimated logistic regression equation using the coefficients from your model.
+
+      Your model equation should be such that: 
+        p = the probability that a recorded shot attempt results in a goal
+        X=0 for Even Strength.
+
+        X=1 for Power Play.
+
+<details> <summary><b>Click for solution</b></summary>
+
+```{r}
+model_data <- phf_shots |>
+  filter(on_ice_situation %in% c("Even Strength", "Power Play")) |>
+  mutate(on_ice_situation = factor(
+    on_ice_situation, levels = c("Even Strength", "Power Play")))
+
+# Three records have missing game situation; the model uses 1,499 records.
+model <- glm(is_goal ~ on_ice_situation,
+             data = model_data,
+             family = binomial)
+
+summary(model)
+```
+
+$$\log\left(\frac{p}{1-p}\right) = -2.7735 + 0.3417X $$
+
+
+</details>
+
+b. Calculate the predicted probability of scoring during even strength (when X = 0) and power play (when X = 1) situations.
+
+      Hint: The formula for probability is 
+  $$ p = \frac{\exp(\beta_0 + \beta_1 X)}{1 + \exp(\beta_0 + \beta_1 X)} $$ 
+  
+<details> <summary><b>Click for solution</b></summary>
+
+```{r}
+predictions <- tibble(on_ice_situation = factor(
+  c("Even Strength", "Power Play"),
+  levels = levels(model_data$on_ice_situation)))
+predictions$probability <- predict(model, newdata = predictions, type = "response")
+predictions
+```
+
+The probabilities are approximately 0.0588 (5.88%) for even strength and 0.0808 (8.08%) for power play. These are probabilities per recorded attempt, conditional on the labeled game situation. 
+
+</details>
+
+
+# C. Interpreting your findings
+
+1. __Optional game situation extension:__ Based on your results from question 10, does there appear to be a higher chance of scoring in either on-ice-situation?
+
+<details> <summary><b>Click for solution</b></summary>
+ 
+The fitted probability is about 8.08% during power play and 5.88% during even strength, a difference of about 2.20 percentage points per recorded attempt. This descriptive comparison does not establish causation, account for time spent in each situation, or adjust for player and team differences.
+
+</details>
+
+2. __Goaltending:__ Which goalie would be your top pick when considering a potential recruitment decision? Explain your reasoning.
+
+<details> <summary><b>Click for solution</b></summary>
+
+A defensible preliminary choice should use both save proportion and shots faced. For example, Sonjia Shelly has the highest observed save proportion, 76/77 (about 0.987). Amanda Leveille has 190/202 (about 0.941), and Lovisa Selander has 176/188 (about 0.936). Students may recommend different goalies if they justify the tradeoff between observed rate and the amount of evidence. A higher rate alone does not establish better underlying ability or justify a final recruitment decision.
+
+</details>
+
+3. __Shooting:__ Which shooter would you recruit and why?
+
+<details> <summary><b>Click for solution</b></summary>
+
+Responses should identify a shooter or selection rule and support it with the tables or plots. Mikyla Grant-Mentis leads this file in attempts (45), followed by McKenna Brand (44), but shot volume alone does not measure efficiency. Students should also examine Goal Rate per Attempt and the number of attempts underlying that rate. A shooter with a high rate from very few attempts needs additional evidence before being preferred for recruitment.
+
+</details>
+
+
+4. __Limitations:__ Is this analysis enough for a hockey team's management to decide which players to recruit? If so, why? If not, what information, which is not explored in this module, would a hockey team's management need before deciding whether to recruit a particular player? 
+
+<details> <summary><b>Click for solution</b></summary>
+
+The summaries support preliminary screening. Before making a recruitment decision, management would also want playing time, shot difficulty, assists, defensive support, injuries, and performance across more games or seasons. Students should distinguish information available in this file from information requiring another source, and recognize that rates from small samples can be unstable.
+
+</details>
+
+
+5. __Further investigation:__ Based on your visualizations, what question are you curious to investigate next? State a question that could be investigated with this dataset and describe a suitable analysis or visualization. You may also propose a question requiring additional data, such as whether high-volume PHF shooters later appeared in the PWHL; identify the roster or other data you would need.
+
+
+<details> <summary><b>Click for solution</b></summary>
+
+Accept a clear research question with an appropriate proposed analysis and an accurate statement of data needs. For example, tracking PHF shooters into the PWHL would require additional roster data and careful player matching; the supplied shot file alone cannot answer that question.
+
+The following are just a few examples of possible investigations:
+
+  - Does the number of goals scored differ between periods? A bar chart could compare goals across periods.
+
+  - Do teams differ in the proportion of their recorded shot attempts that result in goals? A grouped summary table or bar chart could be used.
+
+</details>
+
+## Returning to the recruitment decision
+
+Your tables and visualizations provide a first comparison of shooting activity, Goal Rate per Attempt, and goalie save proportion in the supplied data. Use them to support a preliminary recruitment recommendation, and state the limits of that evidence. A high rate based on a few attempts may be unstable, and a large shot total may reflect playing time as well as skill. Shot difficulty, playing time, defensive support, assists, and performance across additional games or seasons could change a recommendation. The optional logistic regression estimates scoring probability per recorded attempt; it does not estimate scoring rates per minute or establish that game situation causes a change in scoring.

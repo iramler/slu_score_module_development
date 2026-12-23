@@ -9,7 +9,7 @@ author:
     email: leiyueli@stlawu.edu
     affiliation:
       - ref: slu
-date: March 30, 2026
+date: December 22, 2026
 description: Exploring shot-level data from the Premier Hockey Federation to analyze team shooting patterns, top shooters, and goalie save proportions.
 editor: 
   canonical: true
@@ -36,16 +36,26 @@ If you are unfamiliar with ice hockey, the video below provides a quick overview
 ### Introduction
 
 Ice hockey is a fast-paced team sport played on a rink, where players try to score by shooting a puck into the opposing team's net. The Premier Hockey Federation ([PHF](https://en.wikipedia.org/wiki/Premier_Hockey_Federation){target="_blank"}) was a professional women's hockey league that showcased elite-level competition, strategy, and goaltending talent across North America.
-The Premier Hockey Federation (PHF) was a professional women’s ice hockey league in North America.
 
-The PHF was founded in 2015 as the National Women's Hockey League, but it rebranded to PHF in 2021. It included teams like Boston Pride, Buffalo Beauts, Minnesota Whitecaps, Toronto Six, and others which competed for the Isobel Cup each season. The PHF league shut down in 2023 after being bought out by investors and was replaced by a new unified league: the Professional Women's Hockey League ([PWHL](https://www.britannica.com/topic/Professional-Womens-Hockey-League){target="_blank"}), which started play in 2024.
+The PHF was founded in 2015 as the National Women's Hockey League, but it rebranded to PHF in 2021. It included teams like Boston Pride, Buffalo Beauts, Minnesota Whitecaps, Toronto Six, and others which competed for the Isobel Cup each season. The PHF league ceased operation in 2023 after being bought out by investors and was replaced by a new unified league: the Professional Women's Hockey League ([PWHL](https://www.britannica.com/topic/Professional-Womens-Hockey-League){target="_blank"}), which started play in 2024.
 
-Two key metrics stand out when evaluating player and team performance in hockey: shooting efficiency (how often a player's shots result in goals) and goaltending effectiveness, typically measured as save proportion --- the fraction of shots on goal that a goalie successfully stops. These metrics are foundational in hockey analytics and give a clear picture of both offensive and defensive strength.
+Two key metrics stand out when evaluating player and team performance in hockey: shooting efficiency which measures the proportion of the shooter's attempted shots that resulted in goals and is explored in this module using Goal Rate per Attempted Shot, and goaltending effectiveness, which is the fraction of shots on goal that a goalie successfully stops and is measured as save proportion. These metrics provide useful starting summaries of offensive and defensive performance, but they require context and do not provide a complete evaluation of a player.
 
-This module uses play-by-play shot data from the 2021--2022 PHF season. The dataset tracks every shot attempt, recording who took the shot, which goalie was in net, the outcome (made, saved, or blocked), and the teams involved. Students will work through the data to tally shot counts by team, identify the most active shooters, and compute goalie save proportions building familiarity with real-world sports data analysis along the way.
+### Real-World Application
+
+Imagine you are a sports data analyst working for a professional women's hockey team. The team's management is evaluating potential player acquisitions and wants to identify productive shooters and reliable goaltenders.
+
+Your task is to use historical performance data to help inform these decisions. Which players appear most active offensively? Which goalies demonstrate strong save proportions? What additional information would you need before recommending a player for recruitment?
+
+Throughout this module, you will investigate these questions using real shot-level data from the 2021–2022 PHF season. Although the analyses focus on relatively simple descriptive statistics and visualizations, they demonstrate how sports analysts can use data to identify performance patterns and generate insights that support decisions in professional hockey.
+
+The module uses a play-by-play dataset of recorded shot attempts, recording who took the shot, which goalie was in the net, the outcome of the shot (made, saved, or blocked), and the teams involved. You will work through the data to tally shot counts by team, identify the most active shooters, and compute goalie save proportions, building familiarity with real-world sports data analysis along the way.
+
+This module is primarily intended for introductory and intermediate statistics, data science, and R programming courses. It is best assigned as a practice lab, project, or assessment after students have developed a basic understanding of R, data frames, data manipulation using `dplyr`, and data visualization using `ggplot2`. It is not designed as a first introduction to R or the tidyverse. Questions 1-9 and Section C questions 2-5 form the introductory core; Question 10 and Section C question 1 are an optional extension for courses covering logistic regression. These prerequisites and assignment options are repeated in the worksheet and solutions.
+
 
 ::: {.callout-note collapse="true" title="Activity Length" appearance="minimal"}
-This module works well as an out-of-class project or a lab-style assignment. Expect roughly 60--90 minutes of work time depending on R experience.
+This module works well as an out-of-class project or a lab-style assignment. Allow roughly 90--120 minutes for the core activity depending on R experience. The optional logistic regression extension may require additional time.
 :::
 
 ::: {.callout-note collapse="true" title="Learning Objectives" appearance="minimal"}
@@ -58,6 +68,8 @@ By the end of this module, students will be able to:
 3.  Summarize and compare statistics across teams, players, and goalies using `dplyr`.
 
 4.  Build and interpret visualizations including lollipop plots, bar charts, and histograms using `ggplot2`.
+
+5.  Understand how an introductory logistic regression model can be used to investigate factors associated with scoring probability.
 :::
 
 ::: {.callout-note collapse="true" title="Methods" appearance="minimal"}
@@ -67,7 +79,10 @@ Students should have a working familiarity with:
 -   Data visualization with `ggplot2` (bar plots, lollipop plots, histograms)
 -   Reading CSV data into R using `readr`
 
-No advanced modeling is required. This module focuses on exploratory data analysis and visualization.
+This module focuses on exploratory data analysis and visualization. Logistic regression is introduced as an additional method for investigating factors associated with scoring probability. Students completing the full worksheet should have some introductory familiarity with binary outcomes and logistic regression.
+
+Instructors who have not yet introduced their students to logistic regression analysis can exclude question 10 and section C question 1 when assigning this worksheet.
+
 :::
 
 ::: {.callout-note collapse="true" title="Technology Requirements" appearance="minimal"}
@@ -80,7 +95,7 @@ Students should be comfortable running R code in RStudio or a similar environmen
 
 ### Data
 
-The dataset contains 1,502 shot-level observations from the 2021--2022 PHF season. Each row represents a single shot attempt during a game. The data was sourced from the [SCORE Network data repository](https://data.scorenetwork.org/){target="_blank"}.
+The dataset contains 1,502 shot-level observations from the 2021--2022 PHF season. All counts and rankings in the activity refer to the supplied records; the file should not be assumed to cover every shot in the full season. Each row represents a single shot attempt during a game. The data was sourced from the [SCORE Network data repository](https://data.scorenetwork.org/){target="_blank"}.
 
 Download data: [phf_shots_2021.csv](phf_shots_2021.csv)
 
@@ -129,14 +144,23 @@ Complete solutions with code and output:
 [Solutions (.html)](phf_hockey_solutions.html) 
 
 ::: {.callout-note collapse="true" title="Conclusion" appearance="minimal"}
-After completing this module, students should have hands-on experience wrangling a real sports dataset, computing summary statistics at the team and player level, and choosing appropriate visualizations to communicate patterns. Key takeaways include understanding how to calculate and compare save proportions across goalies, how to identify top performers using grouped summaries, and how the shape of a distribution (e.g., left-skewed save proportions) tells a story about the data.
+### Conclusion
+
+In this module, you used shot-level data from the 2021–2022 PHF season to investigate team shooting activity, individual player performance, and goaltending effectiveness.
+
+Through data cleaning, summarization, and visualization, you explored how descriptive statistics can help sports analysts identify performance patterns and compare players.
+
+These analyses provide a starting point for real-world decisions in professional hockey. For example, teams can use shooting statistics to identify productive offensive players and save proportions to compare goaltenders. However, these measures should not be considered in isolation. Factors such as the number and difficulty of shots faced, playing time, defensive support, and overall team performance can also influence player statistics.
+
+The analyses in this module provide an introduction to sports analytics. There is also a brief application of logistic regression as an additional method for investigating factors associated with scoring probability. More advanced statistical methods, such as hierarchical modeling, could build on this work to investigate differences in performance across individual players and teams. A hierarchical model is outside the scope of this introductory activity and is suggested as a possible follow-on topic. The optional logistic regression compares goal probabilities per recorded attempt, rather than scoring rates per minute, and does not establish a causal effect of game situation.
+
 :::
 
 ### Acknowledgements
 
 Thumbnail photo by Getty Images — licensed and published on ([Just Women’s Sports](https://justwomenssports.com/wp-content/uploads/2024/03/GettyImages-506958574-scaled-1.jpg){target="_blank"}).
 
-Hockey video, "The rules of hockey explained", published on [Ninh Lyn's Youtube channel](https://youtu.be/nv2FUnHceqU?si=YTTOCqzdn1hQuLyW){target="_blank"}.
+Hockey video, "The rules of hockey explained", published on [Ninh Lyn's YouTube channel](https://youtu.be/nv2FUnHceqU?si=YTTOCqzdn1hQuLyW){target="_blank"}.
 
 About the Premier Hockey Federation (PHF) and Professional Women’s Hockey League (PWHL): 
 
